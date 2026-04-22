@@ -13,9 +13,7 @@ struct PlanView: View {
     var plan: IdeaPlan? { idea.plan }
 
     var body: some View {
-        ZStack {
-            Theme.cream.ignoresSafeArea()
-
+        Group {
             if let plan {
                 ScrollView {
                     VStack(spacing: 16) {
@@ -27,12 +25,14 @@ struct PlanView: View {
                     }
                     .padding(.horizontal, 16)
                     .padding(.top, 20)
-                    .padding(.bottom, 100)
+                    .padding(.bottom, 20)
                 }
             } else {
                 emptyState
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Theme.cream.ignoresSafeArea())
         .sheet(item: $safariURL) { url in SafariView(url: url) }
     }
 

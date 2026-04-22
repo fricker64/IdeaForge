@@ -10,18 +10,14 @@ struct IdeaDetailView: View {
     @State private var selectedTab = 0
 
     var body: some View {
-        ZStack {
-            Theme.cream.ignoresSafeArea()
+        TabView(selection: $selectedTab) {
+            ideaTab
+                .tabItem { Label("Idea", systemImage: "text.bubble") }
+                .tag(0)
 
-            TabView(selection: $selectedTab) {
-                ideaTab
-                    .tabItem { Label("Idea", systemImage: "text.bubble") }
-                    .tag(0)
-
-                PlanView(idea: idea, template: template, provider: provider)
-                    .tabItem { Label("Plan", systemImage: "calendar") }
-                    .tag(1)
-            }
+            PlanView(idea: idea, template: template, provider: provider)
+                .tabItem { Label("Plan", systemImage: "calendar") }
+                .tag(1)
         }
         .navigationTitle(idea.title)
         .navigationBarTitleDisplayMode(.inline)
@@ -136,6 +132,7 @@ struct IdeaDetailView: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 20)
         }
+        .background(Theme.cream.ignoresSafeArea())
     }
 }
 
