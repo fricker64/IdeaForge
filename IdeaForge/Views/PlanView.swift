@@ -26,7 +26,8 @@ struct PlanView: View {
                         regenerateButton
                     }
                     .padding(.horizontal, 16)
-                    .padding(.vertical, 20)
+                    .padding(.top, 20)
+                    .padding(.bottom, 100)
                 }
             } else {
                 emptyState
