@@ -10,15 +10,26 @@ struct IdeaDetailView: View {
     @State private var selectedTab = 0
 
     var body: some View {
-        TabView(selection: $selectedTab) {
-            ideaTab
-                .tabItem { Label("Idea", systemImage: "text.bubble") }
-                .tag(0)
+        VStack(spacing: 0) {
+            // Segmented picker replaces nested TabView — avoids double tab bar
+            Picker("", selection: $selectedTab) {
+                Text("Idea").tag(0)
+                Text("Plan").tag(1)
+            }
+            .pickerStyle(.segmented)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+            .background(Theme.cream)
 
-            PlanView(idea: idea, template: template, provider: provider)
-                .tabItem { Label("Plan", systemImage: "calendar") }
-                .tag(1)
+            Divider().overlay(Theme.border)
+
+            if selectedTab == 0 {
+                ideaTab
+            } else {
+                PlanView(idea: idea, template: template, provider: provider)
+            }
         }
+        .background(Theme.cream.ignoresSafeArea())
         .navigationTitle(idea.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -83,6 +94,8 @@ struct IdeaDetailView: View {
                                     provider: provider,
                                     context: context
                                 )
+                                // Auto-switch to plan tab once generated
+                                if idea.plan != nil { selectedTab = 1 }
                             }
                         } label: {
                             Group {
