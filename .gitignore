@@ -1,0 +1,20 @@
+# macOS
+.DS_Store
+
+# Xcode derived data & user state
+xcuserdata/
+*.xcuserstate
+DerivedData/
+
+# Build artefacts
+build/
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+# SPM
+.build/
+.swiftpm/
+
+# CocoaPods (not used here, just in case)
+Pods/
