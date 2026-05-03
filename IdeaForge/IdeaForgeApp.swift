@@ -4,6 +4,9 @@ import SwiftData
 @main
 struct IdeaForgeApp: App {
     let container: ModelContainer
+    // Bump this whenever PromptTemplates.json changes — triggers automatic re-seed on next launch
+    private let currentTemplateVersion = 2
+    @AppStorage("promptTemplateVersion") private var templateVersion = 0
 
     init() {
         do {
@@ -30,10 +33,13 @@ struct IdeaForgeApp: App {
 
     @MainActor
     private func seedTemplatesIfNeeded() async {
+        guard templateVersion < currentTemplateVersion else { return }
+
         let context = container.mainContext
-        let descriptor = FetchDescriptor<PromptTemplate>()
-        let existing = (try? context.fetch(descriptor)) ?? []
-        guard existing.isEmpty else { return }
+
+        // Remove stale templates before re-seeding
+        let existing = (try? context.fetch(FetchDescriptor<PromptTemplate>())) ?? []
+        existing.forEach { context.delete($0) }
 
         guard let url = Bundle.main.url(forResource: "PromptTemplates", withExtension: "json"),
               let data = try? Data(contentsOf: url),
@@ -51,6 +57,7 @@ struct IdeaForgeApp: App {
             context.insert(template)
         }
         try? context.save()
+        templateVersion = currentTemplateVersion
     }
 }
 
