@@ -89,9 +89,12 @@ final class PipelineService {
         let nextStage = run.sortedStages[nextIndex]
         run.currentStageIndex = nextIndex
 
-        // Extract nextStagePrompt from the completed stage's output
-        let nextPrompt = extractNextStagePrompt(from: stage.rawOutput) ?? defaultPromptFor(stageType: nextStage.stageType)
-        nextStage.systemPrompt = nextPrompt
+        // Combine AI's context-aware guidance with our hardcoded schema requirement.
+        // The AI's nextStagePrompt gives domain-specific direction; appending the schema
+        // prompt at the end guarantees the exact JSON field names our structs expect.
+        let schema = defaultPromptFor(stageType: nextStage.stageType)
+        let aiContext = extractNextStagePrompt(from: stage.rawOutput) ?? ""
+        nextStage.systemPrompt = aiContext.isEmpty ? schema : "\(aiContext)\n\n\(schema)"
         nextStage.userInput = buildUserInput(for: nextStage, choiceId: choiceId, completedStage: stage, idea: idea, allStages: run.sortedStages)
 
         try? context.save()

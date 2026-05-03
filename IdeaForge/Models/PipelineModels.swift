@@ -108,6 +108,26 @@ struct ApproachResponse: Codable {
         let pros: [String]
         let cons: [String]
         let estimatedHours: Int
+
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            id          = try c.decode(String.self, forKey: .id)
+            title       = try c.decode(String.self, forKey: .title)
+            description = try c.decode(String.self, forKey: .description)
+            techStack   = (try? c.decode([String].self, forKey: .techStack)) ?? []
+            pros        = (try? c.decode([String].self, forKey: .pros)) ?? []
+            cons        = (try? c.decode([String].self, forKey: .cons)) ?? []
+            // AI sometimes returns hours as Double or String
+            if let v = try? c.decode(Int.self, forKey: .estimatedHours) {
+                estimatedHours = v
+            } else if let v = try? c.decode(Double.self, forKey: .estimatedHours) {
+                estimatedHours = Int(v)
+            } else if let s = try? c.decode(String.self, forKey: .estimatedHours), let v = Int(s) {
+                estimatedHours = v
+            } else {
+                estimatedHours = 0
+            }
+        }
     }
 }
 
