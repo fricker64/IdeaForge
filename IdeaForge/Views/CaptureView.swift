@@ -42,6 +42,7 @@ struct CaptureView: View {
                     .padding(.horizontal, 16)
                     .padding(.vertical, 20)
                 }
+                .scrollDismissesKeyboard(.interactively)
             }
             .navigationTitle("Capture")
             .task { await viewModel.requestPermissions() }
@@ -62,6 +63,16 @@ struct CaptureView: View {
                     .scrollContentBackground(.hidden)
                     .font(.body)
                     .foregroundStyle(Theme.textPrimary)
+                    .toolbar {
+                        ToolbarItemGroup(placement: .keyboard) {
+                            Spacer()
+                            Button("Done") {
+                                UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                            }
+                            .foregroundStyle(Theme.jade)
+                            .fontWeight(.semibold)
+                        }
+                    }
                 if viewModel.ideaText.isEmpty {
                     Text("What's on your mind?")
                         .font(.body)
