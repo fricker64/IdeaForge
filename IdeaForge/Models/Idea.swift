@@ -13,6 +13,7 @@ final class Idea {
     var hoursPerDay: Double
 
     @Relationship(deleteRule: .cascade) var plan: IdeaPlan?
+    @Relationship(deleteRule: .cascade) var pipeline: PipelineRun?
     @Relationship(deleteRule: .cascade) var notes: [IdeaNote]
 
     init(
