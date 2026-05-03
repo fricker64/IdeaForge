@@ -59,7 +59,7 @@ final class PipelineService {
             userInput: stage.userInput,
             provider: provider
         )
-        stage.rawOutput = Self.stripMarkdownFences(raw)
+        stage.rawOutput = Self.extractJSON(raw)
 
         // Determine if this stage has user choices or auto-advances
         switch stage.stageType {
@@ -156,9 +156,12 @@ final class PipelineService {
 
     private func extractNextStagePrompt(from rawJSON: String) -> String? {
         guard let data = rawJSON.data(using: .utf8),
-              let obj = try? JSONDecoder().decode([String: AnyCodable].self, from: data),
-              case let .string(prompt) = obj["nextStagePrompt"] else { return nil }
-        return prompt
+              let obj = try? JSONDecoder().decode([String: AnyCodable].self, from: data) else { return nil }
+        // Accept both camelCase and snake_case field names
+        for key in ["nextStagePrompt", "next_stage_prompt"] {
+            if case let .string(prompt) = obj[key] { return prompt }
+        }
+        return nil
     }
 
     private func buildUserInput(for nextStage: PipelineStage, choiceId: String, completedStage: PipelineStage, idea: Idea, allStages: [PipelineStage]) -> String {
@@ -176,12 +179,19 @@ final class PipelineService {
         return parts.joined(separator: "\n\n")
     }
 
-    static func stripMarkdownFences(_ text: String) -> String {
+    /// Strips markdown fences and any surrounding prose, returning just the JSON object.
+    static func extractJSON(_ text: String) -> String {
         var s = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        // Strip code fences
         if s.hasPrefix("```json") { s = String(s.dropFirst(7)) }
         else if s.hasPrefix("```") { s = String(s.dropFirst(3)) }
         if s.hasSuffix("```") { s = String(s.dropLast(3)) }
-        return s.trimmingCharacters(in: .whitespacesAndNewlines)
+        s = s.trimmingCharacters(in: .whitespacesAndNewlines)
+        // Pull the outermost { … } in case there's prose before/after
+        if let start = s.firstIndex(of: "{"), let end = s.lastIndex(of: "}") {
+            return String(s[start...end])
+        }
+        return s
     }
 
     private func defaultPromptFor(stageType: String) -> String {

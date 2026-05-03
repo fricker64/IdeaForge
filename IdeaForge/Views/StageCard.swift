@@ -349,8 +349,28 @@ struct StageCard: View {
     // MARK: - Helpers
 
     private var jsonParseError: some View {
-        Text("Could not parse AI response. Try re-running the stage.")
-            .font(.caption).foregroundStyle(.red.opacity(0.8))
+        VStack(alignment: .leading, spacing: 8) {
+            Label("Could not parse AI response — try re-running the stage.", systemImage: "exclamationmark.triangle")
+                .font(.caption.bold()).foregroundStyle(.red.opacity(0.8))
+            if !stage.rawOutput.isEmpty {
+                ScrollView {
+                    Text(stage.rawOutput)
+                        .font(.system(.caption2, design: .monospaced))
+                        .foregroundStyle(Theme.textSecondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .frame(maxHeight: 160)
+                .padding(8)
+                .background(Theme.cream)
+                .clipShape(RoundedRectangle(cornerRadius: 8))
+                .overlay(RoundedRectangle(cornerRadius: 8).stroke(Theme.border, lineWidth: 1))
+            }
+            Button(action: onRerun) {
+                Label("Re-run stage", systemImage: "arrow.counterclockwise")
+                    .font(.caption.bold()).frame(maxWidth: .infinity)
+            }
+            .buttonStyle(JadeOutlineButtonStyle())
+        }
     }
 
     private func bulletGroup(title: String, items: [String], icon: String, color: Color) -> some View {
@@ -363,19 +383,28 @@ struct StageCard: View {
         }
     }
 
-    // MARK: - Decoders (computed, so decode only when needed)
+    // MARK: - Decoders (snake_case-tolerant)
+
+    private static var decoder: JSONDecoder = {
+        let d = JSONDecoder()
+        d.keyDecodingStrategy = .convertFromSnakeCase
+        return d
+    }()
 
     private var decodedClarifier: ClarifierResponse? {
         guard let data = stage.rawOutput.data(using: .utf8) else { return nil }
-        return try? JSONDecoder().decode(ClarifierResponse.self, from: data)
+        return (try? Self.decoder.decode(ClarifierResponse.self, from: data))
+            ?? (try? JSONDecoder().decode(ClarifierResponse.self, from: data))
     }
     private var decodedScope: ScopeResponse? {
         guard let data = stage.rawOutput.data(using: .utf8) else { return nil }
-        return try? JSONDecoder().decode(ScopeResponse.self, from: data)
+        return (try? Self.decoder.decode(ScopeResponse.self, from: data))
+            ?? (try? JSONDecoder().decode(ScopeResponse.self, from: data))
     }
     private var decodedApproach: ApproachResponse? {
         guard let data = stage.rawOutput.data(using: .utf8) else { return nil }
-        return try? JSONDecoder().decode(ApproachResponse.self, from: data)
+        return (try? Self.decoder.decode(ApproachResponse.self, from: data))
+            ?? (try? JSONDecoder().decode(ApproachResponse.self, from: data))
     }
 }
 
