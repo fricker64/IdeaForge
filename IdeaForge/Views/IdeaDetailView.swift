@@ -15,6 +15,7 @@ struct IdeaDetailView: View {
             Picker("", selection: $selectedTab) {
                 Text("Idea").tag(0)
                 Text("Plan").tag(1)
+                Text("Pipeline").tag(2)
             }
             .pickerStyle(.segmented)
             .padding(.horizontal, 16)
@@ -25,8 +26,10 @@ struct IdeaDetailView: View {
 
             if selectedTab == 0 {
                 ideaTab
-            } else {
+            } else if selectedTab == 1 {
                 PlanView(idea: idea, template: template, provider: provider)
+            } else {
+                PipelineView(idea: idea, provider: provider)
             }
         }
         .background(Theme.cream.ignoresSafeArea())

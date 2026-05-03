@@ -10,7 +10,7 @@ struct IdeaForgeApp: App {
 
     init() {
         do {
-            container = try ModelContainer(for: Idea.self, IdeaPlan.self, IdeaNote.self, PromptTemplate.self)
+            container = try ModelContainer(for: Idea.self, IdeaPlan.self, IdeaNote.self, PromptTemplate.self, PipelineRun.self, PipelineStage.self)
         } catch {
             fatalError("Failed to create ModelContainer: \(error)")
         }

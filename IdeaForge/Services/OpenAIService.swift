@@ -25,6 +25,36 @@ final class OpenAIService {
     private let endpoint = URL(string: "https://api.openai.com/v1/chat/completions")!
     private let model = "gpt-4o"
 
+    // Generic call — returns raw JSON string. Used by PipelineService.
+    func call(systemPrompt: String, userInput: String) async throws -> String {
+        guard let apiKey = KeychainHelper.load(for: KeychainHelper.openAIKey), !apiKey.isEmpty else {
+            throw AIServiceError.missingAPIKey
+        }
+        let body = OpenAIChatRequest(
+            model: model,
+            messages: [
+                OpenAIMessage(role: "system", content: systemPrompt),
+                OpenAIMessage(role: "user", content: userInput)
+            ],
+            responseFormat: ResponseFormat(type: "json_object")
+        )
+        var request = URLRequest(url: endpoint)
+        request.httpMethod = "POST"
+        request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONEncoder().encode(body)
+
+        let (data, response) = try await URLSession.shared.data(for: request)
+        if let httpResponse = response as? HTTPURLResponse, httpResponse.statusCode != 200 {
+            throw AIServiceError.httpError(httpResponse.statusCode)
+        }
+        let chatResponse = try JSONDecoder().decode(OpenAIChatResponse.self, from: data)
+        guard let content = chatResponse.choices.first?.message.content else {
+            throw AIServiceError.invalidResponse
+        }
+        return content
+    }
+
     func generatePlan(idea: String, systemPrompt: String) async throws -> PlanResponse {
         guard let apiKey = KeychainHelper.load(for: KeychainHelper.openAIKey), !apiKey.isEmpty else {
             throw AIServiceError.missingAPIKey
