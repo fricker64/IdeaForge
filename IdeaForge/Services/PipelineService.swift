@@ -54,12 +54,12 @@ final class PipelineService {
     @MainActor
     func runStage(_ stage: PipelineStage, provider: AIProvider) async throws {
         stage.status = "running"
-        let json = try await callAI(
+        let raw = try await callAI(
             systemPrompt: stage.systemPrompt,
             userInput: stage.userInput,
             provider: provider
         )
-        stage.rawOutput = json
+        stage.rawOutput = Self.stripMarkdownFences(raw)
 
         // Determine if this stage has user choices or auto-advances
         switch stage.stageType {
@@ -174,6 +174,14 @@ final class PipelineService {
 
         parts.append("\nNow proceed to \(nextStage.stageTitle). The user chose option: \(choiceId)")
         return parts.joined(separator: "\n\n")
+    }
+
+    static func stripMarkdownFences(_ text: String) -> String {
+        var s = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if s.hasPrefix("```json") { s = String(s.dropFirst(7)) }
+        else if s.hasPrefix("```") { s = String(s.dropFirst(3)) }
+        if s.hasSuffix("```") { s = String(s.dropLast(3)) }
+        return s.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     private func defaultPromptFor(stageType: String) -> String {
