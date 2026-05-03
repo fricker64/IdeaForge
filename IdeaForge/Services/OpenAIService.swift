@@ -30,10 +30,11 @@ final class OpenAIService {
         guard let apiKey = KeychainHelper.load(for: KeychainHelper.openAIKey), !apiKey.isEmpty else {
             throw AIServiceError.missingAPIKey
         }
+        // OpenAI requires the word "json" in the prompt when using json_object response format
         let body = OpenAIChatRequest(
             model: model,
             messages: [
-                OpenAIMessage(role: "system", content: systemPrompt),
+                OpenAIMessage(role: "system", content: systemPrompt + "\n\nRespond ONLY with valid JSON."),
                 OpenAIMessage(role: "user", content: userInput)
             ],
             responseFormat: ResponseFormat(type: "json_object")
