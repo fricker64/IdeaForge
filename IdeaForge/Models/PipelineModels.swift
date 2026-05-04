@@ -57,6 +57,22 @@ final class PipelineStage {
     }
 }
 
+// MARK: - Decoding helpers
+
+/// Decodes a string that the AI might return as a plain string or an integer.
+private func flexString(_ c: KeyedDecodingContainer<some CodingKey>, _ key: some CodingKey) -> String {
+    if let s = try? c.decode(String.self, forKey: key) { return s }
+    if let i = try? c.decode(Int.self,    forKey: key) { return String(i) }
+    return ""
+}
+
+/// Decodes an id that might be String, Int, or missing — falls back to a stable UUID string.
+private func flexId(_ c: KeyedDecodingContainer<some CodingKey>, _ key: some CodingKey) -> String {
+    if let s = try? c.decode(String.self, forKey: key), !s.isEmpty { return s }
+    if let i = try? c.decode(Int.self,    forKey: key) { return String(i) }
+    return UUID().uuidString
+}
+
 // MARK: - Stage 1: Clarifier Response
 
 struct ClarifierResponse: Codable {
@@ -72,6 +88,24 @@ struct ClarifierResponse: Codable {
         let description: String
         let pros: [String]
         let cons: [String]
+
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            id          = flexId(c, CodingKeys.id)
+            title       = flexString(c, CodingKeys.title)
+            description = flexString(c, CodingKeys.description)
+            pros        = (try? c.decode([String].self, forKey: .pros)) ?? []
+            cons        = (try? c.decode([String].self, forKey: .cons)) ?? []
+        }
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        summary         = flexString(c, CodingKeys.summary)
+        coreInsight     = (try? c.decode(String.self, forKey: .coreInsight)) ?? ""
+        directions      = (try? c.decode([ClarifierDirection].self, forKey: .directions)) ?? []
+        risks           = (try? c.decode([String].self, forKey: .risks)) ?? []
+        nextStagePrompt = (try? c.decode(String.self, forKey: .nextStagePrompt)) ?? ""
     }
 }
 
@@ -90,6 +124,27 @@ struct ScopeResponse: Codable {
         let id: String
         let label: String
         let description: String
+
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            id          = flexId(c, CodingKeys.id)
+            // AI sometimes uses "name" or "title" instead of "label"
+            label       = (try? c.decode(String.self, forKey: .label))
+                       ?? (try? c.decode(String.self, forKey: .id))
+                       ?? flexString(c, CodingKeys.id)
+            description = flexString(c, CodingKeys.description)
+        }
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        chosenDirection = flexString(c, CodingKeys.chosenDirection)
+        coreFeatures    = (try? c.decode([String].self, forKey: .coreFeatures))    ?? []
+        niceToHave      = (try? c.decode([String].self, forKey: .niceToHave))      ?? []
+        outOfScope      = (try? c.decode([String].self, forKey: .outOfScope))      ?? []
+        successCriteria = (try? c.decode([String].self, forKey: .successCriteria)) ?? []
+        scopeVariants   = (try? c.decode([ScopeVariant].self, forKey: .scopeVariants)) ?? []
+        nextStagePrompt = (try? c.decode(String.self, forKey: .nextStagePrompt))   ?? ""
     }
 }
 
@@ -111,23 +166,24 @@ struct ApproachResponse: Codable {
 
         init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
-            id          = try c.decode(String.self, forKey: .id)
-            title       = try c.decode(String.self, forKey: .title)
-            description = try c.decode(String.self, forKey: .description)
+            id          = flexId(c, CodingKeys.id)
+            title       = flexString(c, CodingKeys.title)
+            description = flexString(c, CodingKeys.description)
             techStack   = (try? c.decode([String].self, forKey: .techStack)) ?? []
-            pros        = (try? c.decode([String].self, forKey: .pros)) ?? []
-            cons        = (try? c.decode([String].self, forKey: .cons)) ?? []
-            // AI sometimes returns hours as Double or String
-            if let v = try? c.decode(Int.self, forKey: .estimatedHours) {
-                estimatedHours = v
-            } else if let v = try? c.decode(Double.self, forKey: .estimatedHours) {
-                estimatedHours = Int(v)
-            } else if let s = try? c.decode(String.self, forKey: .estimatedHours), let v = Int(s) {
-                estimatedHours = v
-            } else {
-                estimatedHours = 0
-            }
+            pros        = (try? c.decode([String].self, forKey: .pros))      ?? []
+            cons        = (try? c.decode([String].self, forKey: .cons))      ?? []
+            if let v = try? c.decode(Int.self,    forKey: .estimatedHours) { estimatedHours = v }
+            else if let v = try? c.decode(Double.self, forKey: .estimatedHours) { estimatedHours = Int(v) }
+            else if let s = try? c.decode(String.self, forKey: .estimatedHours), let v = Int(s) { estimatedHours = v }
+            else { estimatedHours = 0 }
         }
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        approaches      = (try? c.decode([Approach].self, forKey: .approaches))  ?? []
+        recommendation  = flexString(c, CodingKeys.recommendation)
+        nextStagePrompt = (try? c.decode(String.self, forKey: .nextStagePrompt)) ?? ""
     }
 }
 
