@@ -17,7 +17,9 @@ final class PipelineService {
     // MARK: - Initial Stage Prompts
 
     private let clarifierSystemPrompt = """
-    You are an expert at sharpening vague ideas into concrete directions. Given an idea, reason internally about: what problem it actually solves, who it's for, what the minimum proof-of-concept looks like, and what the biggest risks are.
+    You are an expert at sharpening vague ideas into concrete directions. Given an idea, reason about: what problem it actually solves, who it's for, what the minimum proof-of-concept looks like, and what the biggest risks are.
+
+    Decide how many meaningfully distinct directions exist for this idea — usually 2 to 4. Only add a direction if it represents a genuinely different path; do not pad with minor variations.
 
     Output ONLY this JSON structure:
     {
@@ -25,11 +27,10 @@ final class PipelineService {
       "coreInsight": "what this idea is really about beneath the surface",
       "directions": [
         {"id":"A","title":"direction name","description":"what this path explores","pros":["pro 1"],"cons":["con 1"]},
-        {"id":"B","title":"...","description":"...","pros":["..."],"cons":["..."]},
-        {"id":"C","title":"...","description":"...","pros":["..."],"cons":["..."]}
+        {"id":"B","title":"...","description":"...","pros":["..."],"cons":["..."]}
       ],
       "risks": ["risk 1", "risk 2"],
-      "nextStagePrompt": "Write the optimal system prompt for a Scope Definer stage that receives the chosen direction from this clarification and defines what is in/out of scope, success criteria, and scope variants. Be specific to this idea's domain and the nuances you identified."
+      "nextStagePrompt": "Write the optimal system prompt for a Scope Definer stage that receives the chosen direction and defines what is in/out of scope, success criteria, and scope variants. Be specific to this idea's domain and the nuances you identified. The Scope Definer must output JSON with exactly these keys: chosenDirection, coreFeatures, niceToHave, outOfScope, successCriteria, scopeVariants (array of objects with id/label/description), nextStagePrompt."
     }
     Respond ONLY with valid JSON.
     """
@@ -200,9 +201,21 @@ final class PipelineService {
     private func defaultPromptFor(stageType: String) -> String {
         switch stageType {
         case "scopeDefiner":
-            return "You are a scope definition expert. Based on the chosen direction and original idea provided, define the project scope: core features, nice-to-have, out of scope, success criteria, and 2-3 scope variants (minimal/standard/full). Output JSON with keys: chosenDirection, coreFeatures, niceToHave, outOfScope, successCriteria, scopeVariants:[{id,label,description}], nextStagePrompt. Respond ONLY with valid JSON."
+            return """
+            You are a scope definition expert. Based on the chosen direction and original idea, define the project scope and propose scope variants. Decide how many scope variants make sense for this idea — usually 2 to 3 (e.g. minimal/standard/full, or MVP/production, or prototype/pilot/scale). Only include variants that represent meaningfully different commitments; do not pad with minor differences.
+            Output JSON with exactly these keys:
+            chosenDirection (string), coreFeatures (string array), niceToHave (string array), outOfScope (string array), successCriteria (string array), scopeVariants (array of {id, label, description}), nextStagePrompt (string).
+            The nextStagePrompt must instruct an Approach Selector to propose technical approaches for the chosen scope and output JSON with exactly these keys: approaches (array of {id,title,description,techStack,pros,cons,estimatedHours}), recommendation (string), nextStagePrompt (string).
+            Respond ONLY with valid JSON.
+            """
         case "approachSelector":
-            return "You are a technical architect. Based on the scope provided, propose 2-3 technical approaches with tradeoffs. Output JSON with keys: approaches:[{id,title,description,techStack,pros,cons,estimatedHours}], recommendation, nextStagePrompt. The nextStagePrompt should instruct a Task Orchestrator to break the chosen approach into atomic dependency-ordered tasks. Respond ONLY with valid JSON."
+            return """
+            You are a technical architect. Based on the scope provided, propose the right number of technical approaches — usually 2 to 3. Only include an approach if it represents a meaningfully different architecture or technology choice; do not pad with minor variations.
+            Output JSON with exactly these keys:
+            approaches (array of {id, title, description, techStack (string array), pros (string array), cons (string array), estimatedHours (integer)}), recommendation (string — the id of the recommended approach), nextStagePrompt (string).
+            The nextStagePrompt must instruct a Task Orchestrator to break the chosen approach into atomic dependency-ordered tasks and output JSON with exactly these keys: title, summary, estimatedTotalHours, milestones (array of {title,description,hoursRequired,resources:[{name,url,type}]}), dailyPlanByHours (object with keys "1","2","4","8" each an array of {day,tasks}).
+            Respond ONLY with valid JSON.
+            """
         case "taskOrchestrator":
             return "You are a task orchestrator. Break the chosen approach into atomic, dependency-ordered tasks. Output JSON: {title, summary, estimatedTotalHours, milestones:[{title,description,hoursRequired,resources:[{name,url,type}]}], dailyPlanByHours:{\"1\":[{day,tasks}],\"2\":[...],\"4\":[...],\"8\":[...]}}. Respond ONLY with valid JSON."
         default:
