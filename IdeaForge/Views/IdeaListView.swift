@@ -3,6 +3,7 @@ import SwiftData
 
 struct IdeaListView: View {
     @Environment(\.modelContext) private var context
+    @Environment(AppState.self) private var appState
     @Query private var ideas: [Idea]
     @State private var viewModel = IdeasViewModel()
     @State private var ideaToDelete: Idea?
@@ -51,6 +52,16 @@ struct IdeaListView: View {
             }
             .navigationTitle("Ideas")
             .searchable(text: $viewModel.searchText, prompt: "Search ideas")
+            .navigationDestination(item: Binding(
+                get: { appState.pipelineTarget },
+                set: { appState.pipelineTarget = $0 }
+            )) { idea in
+                if let template = defaultTemplate {
+                    IdeaDetailView(idea: idea, template: template, initialTab: 2,
+                                   autoStartPipeline: true,
+                                   pipelineProvider: appState.pipelineProvider)
+                }
+            }
             .confirmationDialog(
                 "Delete this idea?",
                 isPresented: Binding(get: { ideaToDelete != nil }, set: { if !$0 { ideaToDelete = nil } }),

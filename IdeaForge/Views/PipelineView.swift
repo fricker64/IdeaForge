@@ -5,8 +5,10 @@ struct PipelineView: View {
     @Environment(\.modelContext) private var context
     @Bindable var idea: Idea
     let provider: AIProvider
+    var autoStart: Bool = false
 
     @State private var vm = PipelineViewModel()
+    @State private var showResetConfirm = false
 
     var body: some View {
         ScrollView {
@@ -21,6 +23,23 @@ struct PipelineView: View {
             .padding(.vertical, 20)
         }
         .background(Theme.cream.ignoresSafeArea())
+        .onAppear {
+            if autoStart, idea.pipeline == nil {
+                Task { await vm.startPipeline(for: idea, provider: provider, context: context) }
+            }
+        }
+        .confirmationDialog(
+            "Reset pipeline?",
+            isPresented: $showResetConfirm,
+            titleVisibility: .visible
+        ) {
+            Button("Reset", role: .destructive) {
+                vm.resetPipeline(for: idea, context: context)
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("This will delete all stage outputs and choices. You'll need to re-run the pipeline, which uses API credits.")
+        }
     }
 
     // MARK: - Start card
@@ -117,9 +136,9 @@ struct PipelineView: View {
             savePlanCard(run: run)
         }
 
-        // Reset button
+        // Reset button — confirmation required (costs API credits)
         Button {
-            vm.resetPipeline(for: idea, context: context)
+            showResetConfirm = true
         } label: {
             Label("Reset Pipeline", systemImage: "arrow.counterclockwise")
                 .font(.subheadline)

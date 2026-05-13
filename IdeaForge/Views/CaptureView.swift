@@ -6,6 +6,7 @@ struct CaptureView: View {
     @Query private var templates: [PromptTemplate]
     @Query private var ideas: [Idea]
 
+    @Environment(AppState.self) private var appState
     @State private var viewModel = CaptureViewModel()
     @State private var selectedTemplate: PromptTemplate?
     @State private var selectedIdea: Idea?
@@ -162,30 +163,20 @@ struct CaptureView: View {
             .buttonStyle(JadeOutlineButtonStyle())
             .disabled(isEmpty)
 
-            // Generate plan immediately
+            // Save and open in pipeline
             Button {
-                guard let template = selectedTemplate ?? defaultTemplate else { return }
-                Task {
-                    await viewModel.generatePlan(
-                        template: template,
-                        provider: provider,
-                        context: context,
-                        existingIdea: selectedIdea
-                    )
+                if let idea = viewModel.saveIdea(context: context, existingIdea: selectedIdea) {
                     selectedIdea = nil
+                    appState.pipelineProvider = provider
+                    appState.pipelineTarget = idea
+                    appState.selectedTab = 0
                 }
             } label: {
-                Group {
-                    if viewModel.isGenerating {
-                        ProgressView().tint(.white).frame(maxWidth: .infinity)
-                    } else {
-                        Label("Generate Plan Now", systemImage: "sparkles")
-                            .frame(maxWidth: .infinity)
-                    }
-                }
+                Label("Start Pipeline", systemImage: "arrow.triangle.branch")
+                    .frame(maxWidth: .infinity)
             }
             .buttonStyle(JadeButtonStyle())
-            .disabled(viewModel.isGenerating || isEmpty)
+            .disabled(isEmpty)
         }
     }
 }

@@ -58,23 +58,29 @@ final class CaptureViewModel {
     }
 
     @MainActor
-    func saveIdea(context: ModelContext, existingIdea: Idea? = nil) {
+    @discardableResult
+    func saveIdea(context: ModelContext, existingIdea: Idea? = nil) -> Idea? {
         let trimmed = ideaText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
             errorMessage = "Please enter or record an idea first."
-            return
+            return nil
         }
         if let existing = existingIdea {
             existing.rawText += "\n\n" + trimmed
             existing.updatedAt = Date()
+            try? context.save()
+            ideaText = ""
+            errorMessage = nil
+            return existing
         } else {
             let title = String(trimmed.prefix(60)).components(separatedBy: .newlines).first ?? trimmed
             let idea = Idea(title: title, rawText: trimmed)
             context.insert(idea)
+            try? context.save()
+            ideaText = ""
+            errorMessage = nil
+            return idea
         }
-        try? context.save()
-        ideaText = ""
-        errorMessage = nil
     }
 
     @MainActor

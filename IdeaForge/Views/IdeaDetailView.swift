@@ -4,6 +4,9 @@ struct IdeaDetailView: View {
     @Environment(\.modelContext) private var context
     @Bindable var idea: Idea
     let template: PromptTemplate
+    var initialTab: Int = 0
+    var autoStartPipeline: Bool = false
+    var pipelineProvider: AIProvider = .openAI
     @State private var viewModel = IdeaDetailViewModel()
     @State private var showAddNote = false
     @State private var provider: AIProvider = .openAI
@@ -29,12 +32,16 @@ struct IdeaDetailView: View {
             } else if selectedTab == 1 {
                 PlanView(idea: idea, template: template, provider: provider)
             } else {
-                PipelineView(idea: idea, provider: provider)
+                PipelineView(idea: idea, provider: provider, autoStart: autoStartPipeline)
             }
         }
         .background(Theme.cream.ignoresSafeArea())
         .navigationTitle(idea.title)
         .navigationBarTitleDisplayMode(.inline)
+        .onAppear {
+            if initialTab != 0 { selectedTab = initialTab }
+            if autoStartPipeline { provider = pipelineProvider }
+        }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
