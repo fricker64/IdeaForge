@@ -63,15 +63,56 @@ final class IdeaPlan {
         set { milestonesData = (try? JSONEncoder().encode(newValue)) ?? Data() }
     }
 
-    // Returns schedule for the closest supported hours/day value
+    // Returns schedule for the given hours/day value.
+    // Tries the AI-generated schedule first; falls back to computing one from
+    // milestone hours if the stored data is missing or too sparse (< 3 days).
     func schedule(for hoursPerDay: Double) -> [DayEntry] {
-        guard let dict = try? JSONDecoder().decode([String: [DayEntry]].self, from: dailyPlanData) else {
-            return []
+        let hrs = max(hoursPerDay, 0.5)
+        if let dict = try? JSONDecoder().decode([String: [DayEntry]].self, from: dailyPlanData),
+           !dict.isEmpty {
+            let keys: [Double] = [1, 2, 4, 8]
+            let closest = keys.min(by: { abs($0 - hrs) < abs($1 - hrs) }) ?? 2
+            let key = String(Int(closest))
+            if let entries = dict[key], entries.count >= 3 {
+                return entries
+            }
         }
-        let keys: [Double] = [1, 2, 4, 8]
-        let closest = keys.min(by: { abs($0 - hoursPerDay) < abs($1 - hoursPerDay) }) ?? 2
-        let key = String(Int(closest))
-        return dict[key] ?? []
+        return buildScheduleFromMilestones(hoursPerDay: hrs)
+    }
+
+    private func buildScheduleFromMilestones(hoursPerDay: Double) -> [DayEntry] {
+        guard !milestones.isEmpty else { return [] }
+        var entries: [DayEntry] = []
+        var day = 1
+        var dayHoursUsed = 0.0
+
+        for milestone in milestones {
+            var remaining = milestone.hoursRequired
+            while remaining > 0.01 {
+                let available = hoursPerDay - dayHoursUsed
+                if available <= 0.01 {
+                    day += 1
+                    dayHoursUsed = 0
+                }
+                let chunk = min(remaining, hoursPerDay - dayHoursUsed)
+                let taskLabel = remaining < milestone.hoursRequired
+                    ? "\(milestone.title) (cont.)"
+                    : milestone.title
+                if let last = entries.last, last.day == day {
+                    let merged = DayEntry(id: last.id, day: day, tasks: last.tasks + [taskLabel])
+                    entries[entries.count - 1] = merged
+                } else {
+                    entries.append(DayEntry(day: day, tasks: [taskLabel]))
+                }
+                dayHoursUsed += chunk
+                remaining -= chunk
+                if dayHoursUsed >= hoursPerDay - 0.01 {
+                    day += 1
+                    dayHoursUsed = 0
+                }
+            }
+        }
+        return entries
     }
 
     init(rawJSON: String, totalDays: Int, lastUpdatedHours: Double, milestones: [Milestone], dailyPlanData: Data) {

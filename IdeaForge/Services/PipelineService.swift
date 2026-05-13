@@ -180,6 +180,17 @@ final class PipelineService {
         }
 
         parts.append("\nNow proceed to \(nextStage.stageTitle). The user chose option: \(choiceId)")
+
+        // For the Task Orchestrator, include the user's work pace so time estimates are calibrated
+        if nextStage.stageType == "taskOrchestrator" {
+            let velocity = UserDefaults.standard.double(forKey: "velocityFactor")
+            let factor = velocity > 0 ? velocity : 1.0
+            if factor != 1.0 {
+                let pct = Int(factor * 100)
+                parts.append("User pace note: This person works at approximately \(pct)% of average speed for this domain. Scale all time estimates accordingly — if a typical developer takes X hours, this user will take X / \(factor) hours.")
+            }
+        }
+
         return parts.joined(separator: "\n\n")
     }
 
@@ -217,7 +228,27 @@ final class PipelineService {
             Respond ONLY with valid JSON.
             """
         case "taskOrchestrator":
-            return "You are a task orchestrator. Break the chosen approach into atomic, dependency-ordered tasks. Output JSON: {title, summary, estimatedTotalHours, milestones:[{title,description,hoursRequired,resources:[{name,url,type}]}], dailyPlanByHours:{\"1\":[{day,tasks}],\"2\":[...],\"4\":[...],\"8\":[...]}}. Respond ONLY with valid JSON."
+            return """
+            You are a task orchestrator. Break the chosen approach into a realistic, dependency-ordered implementation plan.
+            Output JSON with exactly these keys:
+            {
+              "title": "project title",
+              "summary": "one sentence describing what will be built",
+              "estimatedTotalHours": <number>,
+              "milestones": [
+                {"title": "...", "description": "...", "hoursRequired": <number>, "resources": [{"name":"...","url":"...","type":"docs|video|course|article"}]}
+              ],
+              "dailyPlanByHours": {
+                "4": [{"day": 1, "tasks": ["task description", "..."]}, {"day": 2, "tasks": [...]}]
+              }
+            }
+            Rules:
+            - milestones hoursRequired must sum to estimatedTotalHours
+            - Only generate the "4" hours/day schedule — the app handles other rates
+            - The "4" schedule must have ceil(estimatedTotalHours/4) entries (one per day), covering all work
+            - Each day should have 2-4 concrete tasks
+            Respond ONLY with valid JSON.
+            """
         default:
             return ""
         }

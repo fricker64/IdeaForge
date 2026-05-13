@@ -42,15 +42,24 @@ struct PlanView: View {
         statsCard(plan: plan as IdeaPlan)
     }
 
+    @AppStorage("velocityFactor") private var velocityFactor: Double = 1.0
+
     @ViewBuilder
     private func statsCard(plan: IdeaPlan) -> some View {
+        let schedule = plan.schedule(for: idea.hoursPerDay)
+        let rawHours = plan.milestones.map(\.hoursRequired).reduce(0, +)
+        // Adjust for user's pace: slower users take longer, faster users take less
+        let adjustedHours = velocityFactor > 0 ? rawHours / velocityFactor : rawHours
+        let adjustedDays = schedule.count > 0
+            ? Int(ceil(adjustedHours / max(idea.hoursPerDay, 0.5)))
+            : plan.totalDays
+
         HStack(spacing: 0) {
-            statCell(value: "\(plan.totalDays)", label: "Days", icon: "calendar")
+            statCell(value: "\(adjustedDays)", label: "Days", icon: "calendar")
             Divider().frame(height: 40).background(Theme.border)
             statCell(value: "\(plan.milestones.count)", label: "Milestones", icon: "flag")
             Divider().frame(height: 40).background(Theme.border)
-            let hrs = plan.schedule(for: idea.hoursPerDay).count * Int(idea.hoursPerDay)
-            statCell(value: "\(plan.milestones.map(\.hoursRequired).reduce(0,+).formatted())h", label: "Total", icon: "clock")
+            statCell(value: String(format: "%.0fh", adjustedHours), label: "Total", icon: "clock")
         }
         .card()
     }
@@ -85,8 +94,11 @@ struct PlanView: View {
     @ViewBuilder
     private func scheduleSection(plan: IdeaPlan) -> some View {
         let days = plan.schedule(for: idea.hoursPerDay)
+        let rawHours = plan.milestones.map(\.hoursRequired).reduce(0, +)
+        let adjustedHours = velocityFactor > 0 ? rawHours / velocityFactor : rawHours
+        let totalDays = Int(ceil(adjustedHours / max(idea.hoursPerDay, 0.5)))
         VStack(alignment: .leading, spacing: 10) {
-            SectionHeader(title: "Schedule — \(days.count) days", systemImage: "calendar.badge.clock")
+            SectionHeader(title: "Schedule — \(totalDays) days at \(Int(idea.hoursPerDay))h/day", systemImage: "calendar.badge.clock")
 
             if days.isEmpty {
                 Text("No schedule available for this hours setting.")

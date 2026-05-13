@@ -8,6 +8,7 @@ struct SettingsView: View {
     @AppStorage("selectedProvider") private var providerRaw = AIProvider.openAI.rawValue
     @AppStorage("notificationHour") private var notificationHour = 20
     @AppStorage("defaultTemplateID") private var defaultTemplateID = ""
+    @AppStorage("velocityFactor") private var velocityFactor: Double = 1.0
     @State private var savedOpenAI: String? = nil
     @State private var savedClaude: String? = nil
     @State private var savedMessage = ""
@@ -65,6 +66,7 @@ struct SettingsView: View {
                                 .foregroundStyle(Theme.jade)
                         }
                         notificationsCard
+                        workPaceCard
                         if !templates.isEmpty { templatesCard }
                     }
                     .padding(.horizontal, 16)
@@ -159,6 +161,50 @@ struct SettingsView: View {
                     .foregroundStyle(Theme.jade)
                     .monospacedDigit()
                     .frame(width: 44)
+            }
+        }
+        .card()
+    }
+
+    // MARK: - Work pace
+
+    private var workPaceCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            SectionHeader(title: "My Work Pace", systemImage: "gauge.with.dots.needle.67percent")
+            Text("Adjusts time estimates in plan view to reflect how fast you work relative to AI predictions.")
+                .font(.caption)
+                .foregroundStyle(Theme.textSecondary)
+
+            VStack(spacing: 8) {
+                ForEach(PaceOption.all) { option in
+                    Button {
+                        velocityFactor = option.factor
+                    } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: velocityFactor == option.factor ? "checkmark.circle.fill" : "circle")
+                                .foregroundStyle(velocityFactor == option.factor ? Theme.jade : Theme.border)
+                                .font(.system(size: 18))
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(option.label)
+                                    .font(.subheadline.bold())
+                                    .foregroundStyle(Theme.textPrimary)
+                                Text(option.detail)
+                                    .font(.caption)
+                                    .foregroundStyle(Theme.textSecondary)
+                            }
+                            Spacer()
+                        }
+                        .padding(12)
+                        .background(
+                            RoundedRectangle(cornerRadius: 10)
+                                .fill(velocityFactor == option.factor ? Theme.jade.opacity(0.06) : Theme.cream)
+                                .overlay(RoundedRectangle(cornerRadius: 10)
+                                    .stroke(velocityFactor == option.factor ? Theme.jade : Theme.border,
+                                            lineWidth: velocityFactor == option.factor ? 1.5 : 1))
+                        )
+                    }
+                    .buttonStyle(.plain)
+                }
             }
         }
         .card()
