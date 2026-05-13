@@ -60,14 +60,14 @@ final class PipelineStage {
 // MARK: - Decoding helpers
 
 /// Decodes a string that the AI might return as a plain string or an integer.
-private func flexString(_ c: KeyedDecodingContainer<some CodingKey>, _ key: some CodingKey) -> String {
+private func flexString<K: CodingKey>(_ c: KeyedDecodingContainer<K>, _ key: K) -> String {
     if let s = try? c.decode(String.self, forKey: key) { return s }
     if let i = try? c.decode(Int.self,    forKey: key) { return String(i) }
     return ""
 }
 
 /// Decodes an id that might be String, Int, or missing — falls back to a stable UUID string.
-private func flexId(_ c: KeyedDecodingContainer<some CodingKey>, _ key: some CodingKey) -> String {
+private func flexId<K: CodingKey>(_ c: KeyedDecodingContainer<K>, _ key: K) -> String {
     if let s = try? c.decode(String.self, forKey: key), !s.isEmpty { return s }
     if let i = try? c.decode(Int.self,    forKey: key) { return String(i) }
     return UUID().uuidString
