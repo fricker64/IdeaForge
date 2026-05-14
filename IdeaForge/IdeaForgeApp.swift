@@ -16,9 +16,12 @@ struct IdeaForgeApp: App {
         }
     }
 
+    @State private var themeManager = ThemeManager.shared
+
     var body: some Scene {
         WindowGroup {
             MainTabView()
+                .environment(themeManager)
                 .task { await setup() }
         }
         .modelContainer(container)

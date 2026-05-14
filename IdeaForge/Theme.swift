@@ -3,21 +3,23 @@ import SwiftUI
 // MARK: - Colour palette
 
 enum Theme {
-    /// Off-white cream page background
-    static let cream       = Color(red: 0.975, green: 0.960, blue: 0.930)
-    /// Card surface — slightly warmer than cream
-    static let card        = Color(red: 1.00,  green: 0.985, blue: 0.960)
-    /// Jade — primary interactive colour
-    static let jade        = Color(red: 0.18,  green: 0.54,  blue: 0.42)
-    static let jadeMid     = Color(red: 0.22,  green: 0.62,  blue: 0.49)
-    static let jadeLight   = Color(red: 0.72,  green: 0.89,  blue: 0.82)
-    /// Brown — accents, borders, secondary text
-    static let brown       = Color(red: 0.50,  green: 0.33,  blue: 0.18)
-    static let brownLight  = Color(red: 0.70,  green: 0.56,  blue: 0.40)
-    static let border      = Color(red: 0.68,  green: 0.53,  blue: 0.36).opacity(0.35)
+    private static var p: ThemePalette { ThemeManager.shared.palette }
+
+    /// Page background
+    static var cream: Color       { p.cream }
+    /// Card surface
+    static var card: Color        { p.card }
+    /// Primary accent colour
+    static var jade: Color        { p.accent }
+    static var jadeMid: Color     { p.accentMid }
+    static var jadeLight: Color   { p.accentLight }
+    /// Secondary colour
+    static var brown: Color       { p.secondary }
+    static var brownLight: Color  { p.secondaryLight }
+    static var border: Color      { p.border }
     /// Text
-    static let textPrimary   = Color(red: 0.18, green: 0.13, blue: 0.08)
-    static let textSecondary = Color(red: 0.45, green: 0.35, blue: 0.22)
+    static var textPrimary: Color   { p.textPrimary }
+    static var textSecondary: Color { p.textSecondary }
 }
 
 // MARK: - Card modifier

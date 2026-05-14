@@ -3,6 +3,7 @@ import SwiftData
 
 struct SettingsView: View {
     @Query private var templates: [PromptTemplate]
+    @Environment(ThemeManager.self) private var themeManager
     @State private var openAIKey = ""
     @State private var claudeKey = ""
     @AppStorage("selectedProvider") private var providerRaw = AIProvider.openAI.rawValue
@@ -27,6 +28,7 @@ struct SettingsView: View {
 
                 ScrollView {
                     VStack(spacing: 16) {
+                        themeCard
                         providerCard
                         apiKeyCard(
                             title: "OpenAI API Key",
@@ -76,6 +78,68 @@ struct SettingsView: View {
             .navigationTitle("Settings")
             .onAppear { loadStoredKeys() }
         }
+    }
+
+    // MARK: - Theme
+
+    private var themeCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            SectionHeader(title: "Accent Theme", systemImage: "paintbrush")
+
+            VStack(spacing: 8) {
+                ForEach(AccentTheme.allCases) { theme in
+                    Button {
+                        withAnimation(.easeInOut(duration: 0.25)) {
+                            themeManager.activeTheme = theme
+                        }
+                    } label: {
+                        HStack(spacing: 12) {
+                            // Theme swatch
+                            ZStack {
+                                Circle()
+                                    .fill(theme.palette.accent)
+                                    .frame(width: 28, height: 28)
+                                Circle()
+                                    .fill(theme.palette.secondary)
+                                    .frame(width: 12, height: 12)
+                                    .offset(x: 10, y: 10)
+                            }
+                            .frame(width: 32, height: 32)
+
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(theme.rawValue)
+                                    .font(.subheadline.bold())
+                                    .foregroundStyle(Theme.textPrimary)
+                            }
+
+                            Spacer()
+
+                            if themeManager.activeTheme == theme {
+                                Image(systemName: "checkmark.circle.fill")
+                                    .foregroundStyle(Theme.jade)
+                                    .font(.system(size: 18))
+                            }
+                        }
+                        .padding(12)
+                        .background(
+                            RoundedRectangle(cornerRadius: 10)
+                                .fill(themeManager.activeTheme == theme
+                                      ? theme.palette.accentLight.opacity(0.3)
+                                      : Theme.cream)
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 10)
+                                        .stroke(themeManager.activeTheme == theme
+                                                ? theme.palette.accent
+                                                : Theme.border,
+                                                lineWidth: themeManager.activeTheme == theme ? 1.5 : 1)
+                                )
+                        )
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+        .card()
     }
 
     // MARK: - Provider
@@ -156,11 +220,11 @@ struct SettingsView: View {
                     .onChange(of: notificationHour) { _, hour in
                         NotificationService.shared.scheduleDailyReview(hour: hour)
                     }
-                Text("\(notificationHour):00")
+                Text(String(format: "%d:%02d", notificationHour, 0))
                     .font(.subheadline.bold())
                     .foregroundStyle(Theme.jade)
                     .monospacedDigit()
-                    .frame(width: 44)
+                    .fixedSize()
             }
         }
         .card()

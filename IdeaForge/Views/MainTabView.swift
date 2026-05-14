@@ -2,6 +2,7 @@ import SwiftUI
 
 struct MainTabView: View {
     @State private var appState = AppState()
+    @Environment(ThemeManager.self) private var themeManager
 
     var body: some View {
         TabView(selection: $appState.selectedTab) {
@@ -17,6 +18,7 @@ struct MainTabView: View {
                 .tabItem { Label("Settings", systemImage: "gear") }
                 .tag(2)
         }
+        .id(themeManager.activeTheme)
         .tint(Theme.jade)
         .environment(appState)
     }
