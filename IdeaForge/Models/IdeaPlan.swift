@@ -53,6 +53,7 @@ final class IdeaPlan {
     var rawJSON: String
     var totalDays: Int
     var lastUpdatedHours: Double
+    var startDate: Date?
 
     // Stored as JSON-encoded Data
     var milestonesData: Data
@@ -122,5 +123,29 @@ final class IdeaPlan {
         self.lastUpdatedHours = lastUpdatedHours
         self.milestonesData = (try? JSONEncoder().encode(milestones)) ?? Data()
         self.dailyPlanData = dailyPlanData
+    }
+
+    /// Clears the AI-generated daily schedule so it regenerates from milestones.
+    func clearDailyPlanData() {
+        dailyPlanData = Data()
+    }
+
+    /// Persists a manually-edited schedule for the given hours/day.
+    func setSchedule(for hoursPerDay: Double, entries: [DayEntry]) {
+        var dict: [String: [DayEntry]] = (try? JSONDecoder().decode([String: [DayEntry]].self, from: dailyPlanData)) ?? [:]
+        let key = String(Int(max(hoursPerDay, 1)))
+        dict[key] = entries
+        dailyPlanData = (try? JSONEncoder().encode(dict)) ?? Data()
+    }
+
+    /// Re-encodes the current plan state as JSON for AI refinement prompts.
+    func toJSON() -> String {
+        struct PlanSnapshot: Encodable {
+            let milestones: [Milestone]
+            let totalDays: Int
+        }
+        let snapshot = PlanSnapshot(milestones: milestones, totalDays: totalDays)
+        guard let data = try? JSONEncoder().encode(snapshot) else { return "{}" }
+        return String(data: data, encoding: .utf8) ?? "{}"
     }
 }

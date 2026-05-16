@@ -183,11 +183,16 @@ final class PipelineService {
 
         // For the Task Orchestrator, include the user's work pace so time estimates are calibrated
         if nextStage.stageType == "taskOrchestrator" {
-            let velocity = UserDefaults.standard.double(forKey: "velocityFactor")
-            let factor = velocity > 0 ? velocity : 1.0
-            if factor != 1.0 {
-                let pct = Int(factor * 100)
-                parts.append("User pace note: This person works at approximately \(pct)% of average speed for this domain. Scale all time estimates accordingly — if a typical developer takes X hours, this user will take X / \(factor) hours.")
+            if let profile = SpeedProfile.load() {
+                let breakdown = profile.speeds.map { "\($0.key): \($0.value)x" }.joined(separator: ", ")
+                parts.append("User speed profile: \(breakdown). Average pace: \(String(format: "%.2f", profile.averageFactor))x. Scale time estimates per category — coding tasks use the coding factor, design tasks use the design factor, etc.")
+            } else {
+                let velocity = UserDefaults.standard.double(forKey: "velocityFactor")
+                let factor = velocity > 0 ? velocity : 1.0
+                if factor != 1.0 {
+                    let pct = Int(factor * 100)
+                    parts.append("User pace note: This person works at approximately \(pct)% of average speed for this domain. Scale all time estimates accordingly — if a typical developer takes X hours, this user will take X / \(factor) hours.")
+                }
             }
         }
 

@@ -11,6 +11,9 @@ struct IdeaDetailView: View {
     @State private var showAddNote = false
     @State private var provider: AIProvider = .openAI
     @State private var selectedTab = 0
+    @State private var isEditingIdea = false
+    @State private var editTitle = ""
+    @State private var editRawText = ""
 
     var body: some View {
         VStack(spacing: 0) {
@@ -72,10 +75,53 @@ struct IdeaDetailView: View {
             VStack(spacing: 16) {
                 // Raw idea text card
                 VStack(alignment: .leading, spacing: 8) {
-                    SectionHeader(title: "Idea", systemImage: "lightbulb")
-                    Text(idea.rawText)
-                        .font(.body)
-                        .foregroundStyle(Theme.textPrimary)
+                    HStack {
+                        SectionHeader(title: "Idea", systemImage: "lightbulb")
+                        Spacer()
+                        Button {
+                            if isEditingIdea {
+                                // Save edits
+                                let trimmed = editTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+                                idea.title = trimmed.isEmpty ? String(editRawText.prefix(60)) : trimmed
+                                idea.rawText = editRawText
+                                idea.updatedAt = Date()
+                            } else {
+                                // Enter edit mode
+                                editTitle = idea.title
+                                editRawText = idea.rawText
+                            }
+                            isEditingIdea.toggle()
+                        } label: {
+                            Image(systemName: isEditingIdea ? "checkmark.circle.fill" : "pencil")
+                                .font(.subheadline.bold())
+                                .foregroundStyle(Theme.jade)
+                        }
+                        .buttonStyle(.plain)
+                    }
+
+                    if isEditingIdea {
+                        TextField("Title", text: $editTitle)
+                            .font(.headline)
+                            .foregroundStyle(Theme.textPrimary)
+                            .padding(10)
+                            .background(Theme.cream)
+                            .clipShape(RoundedRectangle(cornerRadius: 8))
+                            .overlay(RoundedRectangle(cornerRadius: 8).stroke(Theme.border, lineWidth: 1))
+
+                        TextEditor(text: $editRawText)
+                            .font(.body)
+                            .foregroundStyle(Theme.textPrimary)
+                            .scrollContentBackground(.hidden)
+                            .frame(minHeight: 120)
+                            .padding(8)
+                            .background(Theme.cream)
+                            .clipShape(RoundedRectangle(cornerRadius: 8))
+                            .overlay(RoundedRectangle(cornerRadius: 8).stroke(Theme.border, lineWidth: 1))
+                    } else {
+                        Text(idea.rawText)
+                            .font(.body)
+                            .foregroundStyle(Theme.textPrimary)
+                    }
                 }
                 .card()
 
@@ -147,6 +193,14 @@ struct IdeaDetailView: View {
                     } else {
                         ForEach(idea.notes.sorted(by: { $0.createdAt < $1.createdAt })) { note in
                             NoteCard(note: note)
+                                .contextMenu {
+                                    Button(role: .destructive) {
+                                        context.delete(note)
+                                        idea.updatedAt = Date()
+                                    } label: {
+                                        Label("Delete Note", systemImage: "trash")
+                                    }
+                                }
                         }
                     }
                 }

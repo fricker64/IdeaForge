@@ -13,6 +13,7 @@ struct SettingsView: View {
     @State private var savedOpenAI: String? = nil
     @State private var savedClaude: String? = nil
     @State private var savedMessage = ""
+    @State private var showSpeedTest = false
 
     var selectedProvider: Binding<AIProvider> {
         Binding(
@@ -69,6 +70,7 @@ struct SettingsView: View {
                         }
                         notificationsCard
                         workPaceCard
+                        speedTestCard
                         if !templates.isEmpty { templatesCard }
                     }
                     .padding(.horizontal, 16)
@@ -272,6 +274,48 @@ struct SettingsView: View {
             }
         }
         .card()
+    }
+
+    // MARK: - Speed Test
+
+    private var speedTestCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            SectionHeader(title: "Speed Calibration", systemImage: "gauge.with.dots.needle.67percent")
+
+            if let profile = SpeedProfile.load() {
+                // Show current profile summary
+                VStack(spacing: 6) {
+                    ForEach(SpeedProfile.categories, id: \.self) { cat in
+                        if let factor = profile.speeds[cat] {
+                            HStack {
+                                Text(cat.capitalized)
+                                    .font(.caption)
+                                    .foregroundStyle(Theme.textSecondary)
+                                Spacer()
+                                Text(String(format: "%.1fx", factor))
+                                    .font(.caption.bold())
+                                    .foregroundStyle(Theme.jade)
+                            }
+                        }
+                    }
+                }
+                .padding(10)
+                .background(Theme.cream)
+                .clipShape(RoundedRectangle(cornerRadius: 8))
+            }
+
+            Button {
+                showSpeedTest = true
+            } label: {
+                Label(SpeedProfile.load() != nil ? "Retake Speed Test" : "Take Speed Test", systemImage: "stopwatch")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(JadeOutlineButtonStyle())
+        }
+        .card()
+        .sheet(isPresented: $showSpeedTest) {
+            SpeedTestView()
+        }
     }
 
     // MARK: - Templates

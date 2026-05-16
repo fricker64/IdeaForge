@@ -9,6 +9,13 @@ struct PlanView: View {
     @State private var viewModel = IdeaDetailViewModel()
     @State private var expandedMilestones: Set<UUID> = []
     @State private var safariURL: URL?
+    @State private var isEditingPlan = false
+    @State private var editingMilestones: [Milestone] = []
+    @State private var editingSchedule: [DayEntry] = []
+    @State private var editMilestoneIndex: Int?
+    @State private var editDayIndex: Int?
+    @State private var showQuestionnaire = false
+    @State private var showCalendarExport = false
 
     var plan: IdeaPlan? { idea.plan }
 
@@ -21,11 +28,47 @@ struct PlanView: View {
                         sliderCard
                         scheduleSection(plan: plan)
                         milestonesSection(plan: plan)
-                        regenerateButton
+                        if !isEditingPlan {
+                            refineButton
+                            regenerateButton
+                        }
                     }
                     .padding(.horizontal, 16)
                     .padding(.top, 20)
                     .padding(.bottom, 20)
+                }
+                .toolbar {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button {
+                            if isEditingPlan {
+                                // Save edits back to plan
+                                plan.milestones = editingMilestones
+                                plan.totalDays = Int(ceil(
+                                    editingMilestones.map(\.hoursRequired).reduce(0, +) / max(idea.hoursPerDay, 0.5)
+                                ))
+                                plan.clearDailyPlanData()
+                            } else {
+                                // Enter edit mode
+                                editingMilestones = plan.milestones
+                                editingSchedule = plan.schedule(for: idea.hoursPerDay)
+                            }
+                            isEditingPlan.toggle()
+                        } label: {
+                            Text(isEditingPlan ? "Done" : "Edit")
+                                .font(.subheadline.bold())
+                                .foregroundStyle(Theme.jade)
+                        }
+                    }
+                }
+                .sheet(item: $editMilestoneIndex) { index in
+                    if editingMilestones.indices.contains(index) {
+                        EditMilestoneSheet(milestone: $editingMilestones[index])
+                    }
+                }
+                .sheet(item: $editDayIndex) { index in
+                    if editingSchedule.indices.contains(index) {
+                        EditDaySheet(entry: $editingSchedule[index])
+                    }
                 }
             } else {
                 emptyState
@@ -93,20 +136,41 @@ struct PlanView: View {
 
     @ViewBuilder
     private func scheduleSection(plan: IdeaPlan) -> some View {
-        let days = plan.schedule(for: idea.hoursPerDay)
-        let rawHours = plan.milestones.map(\.hoursRequired).reduce(0, +)
+        let days = isEditingPlan ? editingSchedule : plan.schedule(for: idea.hoursPerDay)
+        let rawHours = (isEditingPlan ? editingMilestones : plan.milestones).map(\.hoursRequired).reduce(0, +)
         let adjustedHours = velocityFactor > 0 ? rawHours / velocityFactor : rawHours
         let totalDays = Int(ceil(adjustedHours / max(idea.hoursPerDay, 0.5)))
         VStack(alignment: .leading, spacing: 10) {
-            SectionHeader(title: "Schedule — \(totalDays) days at \(Int(idea.hoursPerDay))h/day", systemImage: "calendar.badge.clock")
+            HStack {
+                SectionHeader(title: "Schedule — \(totalDays) days at \(Int(idea.hoursPerDay))h/day", systemImage: "calendar.badge.clock")
+                Spacer()
+                if !isEditingPlan {
+                    Button {
+                        showCalendarExport = true
+                    } label: {
+                        Image(systemName: "calendar.badge.plus")
+                            .font(.subheadline)
+                            .foregroundStyle(Theme.jade)
+                    }
+                    .buttonStyle(.plain)
+                    .sheet(isPresented: $showCalendarExport) {
+                        CalendarExportSheet(idea: idea, plan: plan)
+                    }
+                }
+            }
 
             if days.isEmpty {
                 Text("No schedule available for this hours setting.")
                     .font(.subheadline)
                     .foregroundStyle(Theme.textSecondary)
             } else {
-                ForEach(days) { entry in
-                    DayCard(entry: entry)
+                ForEach(Array(days.enumerated()), id: \.element.id) { index, entry in
+                    if isEditingPlan {
+                        DayCard(entry: entry)
+                            .onTapGesture { editDayIndex = index }
+                    } else {
+                        DayCard(entry: entry)
+                    }
                 }
             }
         }
@@ -118,26 +182,135 @@ struct PlanView: View {
     @ViewBuilder
     private func milestonesSection(plan: IdeaPlan) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            SectionHeader(title: "Milestones", systemImage: "flag.checkered")
+            HStack {
+                SectionHeader(title: "Milestones", systemImage: "flag.checkered")
+                Spacer()
+                if isEditingPlan {
+                    Button {
+                        editingMilestones.append(Milestone(
+                            title: "New Milestone",
+                            description: "",
+                            hoursRequired: 2.0,
+                            resources: []
+                        ))
+                    } label: {
+                        Image(systemName: "plus")
+                            .font(.caption.bold())
+                            .foregroundStyle(.white)
+                            .padding(6)
+                            .background(Circle().fill(Theme.jade))
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
 
-            ForEach(plan.milestones) { milestone in
-                MilestoneCard(
-                    milestone: milestone,
-                    isExpanded: expandedMilestones.contains(milestone.id),
-                    onTap: {
-                        withAnimation(.easeInOut(duration: 0.2)) {
-                            if expandedMilestones.contains(milestone.id) {
-                                expandedMilestones.remove(milestone.id)
-                            } else {
-                                expandedMilestones.insert(milestone.id)
+            if isEditingPlan {
+                ForEach(Array(editingMilestones.enumerated()), id: \.element.id) { index, milestone in
+                    HStack(spacing: 10) {
+                        // Drag hint
+                        Image(systemName: "line.3.horizontal")
+                            .foregroundStyle(Theme.brownLight)
+                            .font(.caption)
+
+                        // Tap to edit
+                        Button {
+                            editMilestoneIndex = index
+                        } label: {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(milestone.title)
+                                    .font(.subheadline.bold())
+                                    .foregroundStyle(Theme.textPrimary)
+                                Text(String(format: "%.0fh", milestone.hoursRequired))
+                                    .font(.caption)
+                                    .foregroundStyle(Theme.brownLight)
                             }
                         }
-                    },
-                    onResourceTap: { url in safariURL = url }
-                )
+                        .buttonStyle(.plain)
+
+                        Spacer()
+
+                        // Move up/down
+                        if index > 0 {
+                            Button {
+                                editingMilestones.swapAt(index, index - 1)
+                            } label: {
+                                Image(systemName: "chevron.up")
+                                    .font(.caption)
+                                    .foregroundStyle(Theme.jade)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                        if index < editingMilestones.count - 1 {
+                            Button {
+                                editingMilestones.swapAt(index, index + 1)
+                            } label: {
+                                Image(systemName: "chevron.down")
+                                    .font(.caption)
+                                    .foregroundStyle(Theme.jade)
+                            }
+                            .buttonStyle(.plain)
+                        }
+
+                        // Delete
+                        Button {
+                            editingMilestones.remove(at: index)
+                        } label: {
+                            Image(systemName: "trash")
+                                .font(.caption)
+                                .foregroundStyle(Theme.brown)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    .padding(12)
+                    .background(Theme.brownLight.opacity(0.12))
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 10)
+                            .stroke(Theme.brownLight.opacity(0.35), lineWidth: 1)
+                    )
+                }
+            } else {
+                ForEach(plan.milestones) { milestone in
+                    MilestoneCard(
+                        milestone: milestone,
+                        isExpanded: expandedMilestones.contains(milestone.id),
+                        onTap: {
+                            withAnimation(.easeInOut(duration: 0.2)) {
+                                if expandedMilestones.contains(milestone.id) {
+                                    expandedMilestones.remove(milestone.id)
+                                } else {
+                                    expandedMilestones.insert(milestone.id)
+                                }
+                            }
+                        },
+                        onResourceTap: { url in safariURL = url }
+                    )
+                }
             }
         }
         .card()
+    }
+
+    // MARK: - Refine
+
+    private var refineButton: some View {
+        Button {
+            showQuestionnaire = true
+        } label: {
+            Label("Refine Plan", systemImage: "slider.horizontal.below.rectangle")
+                .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(JadeButtonStyle())
+        .sheet(isPresented: $showQuestionnaire) {
+            if let plan {
+                PlanQuestionnaireSheet(
+                    idea: idea,
+                    plan: plan,
+                    provider: provider,
+                    onComplete: {}
+                )
+            }
+        }
     }
 
     // MARK: - Regenerate
@@ -384,4 +557,8 @@ struct SafariView: UIViewControllerRepresentable {
 
 extension URL: @retroactive Identifiable {
     public var id: String { absoluteString }
+}
+
+extension Int: @retroactive Identifiable {
+    public var id: Int { self }
 }

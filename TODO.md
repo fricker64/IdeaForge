@@ -8,7 +8,7 @@
 - [ ] Replace the current sectioned/clunky layout with a calendar-style schedule view
 - [ ] Support "time-oriented" vs "task-oriented" viewing modes
 - [ ] Daily breakdown — show what today looks like for the plan, with ability to dive deeper
-- [ ] Apple Calendar integration — let user add schedule items to Apple Calendar under a new tag/calendar
+- [x] Apple Calendar integration — export plan schedule to Apple Calendar via EventKit
 
 ### Future Sections
 
@@ -20,13 +20,8 @@
 
 ## Theming
 
-- [ ] Add theme/accent switching to app settings
-- [ ] Create 5 accent themes:
-  1. [ ] Default
-  2. [ ] Mario 64 themed
-  3. [ ] (TBD)
-  4. [ ] (TBD)
-  5. [ ] (TBD)
+- [x] Add theme/accent switching to app settings
+- [x] Create 6 accent themes: Jade Garden, Mario 64, Ocean, Sunset, Midnight, Pastel Pink
 
 ---
 

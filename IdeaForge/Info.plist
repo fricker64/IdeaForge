@@ -4,6 +4,10 @@
 <dict>
 	<key>CFBundleIdentifier</key>
 	<string></string>
+	<key>NSCalendarsUsageDescription</key>
+	<string>IdeaForge adds your plan schedule to Calendar so you can track daily tasks.</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>IdeaForge adds your plan schedule to Calendar so you can track daily tasks.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>remote-notification</string>
