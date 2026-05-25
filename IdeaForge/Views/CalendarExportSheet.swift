@@ -49,8 +49,6 @@ struct CalendarExportSheet: View {
                             SectionHeader(title: "Preview", systemImage: "eye")
                             let schedule = plan.schedule(for: idea.hoursPerDay)
                             let previewDays = Array(schedule.prefix(5))
-                            let cal = Calendar.current
-                            var previewDate = startDate
 
                             ForEach(Array(previewDays.enumerated()), id: \.element.id) { _, entry in
                                 let displayDate = advanceDate(from: startDate, by: entry.day - 1, skipWeekends: skipWeekends)
@@ -113,18 +111,6 @@ struct CalendarExportSheet: View {
         }
     }
 
-    private func advanceDate(from start: Date, by days: Int, skipWeekends: Bool) -> Date {
-        let cal = Calendar.current
-        var date = start
-        var advanced = 0
-        while advanced < days {
-            date = cal.date(byAdding: .day, value: 1, to: date) ?? date
-            if skipWeekends && cal.isDateInWeekend(date) { continue }
-            advanced += 1
-        }
-        return date
-    }
-
     private func exportToCalendar() async {
         isExporting = true
         hasError = false
@@ -142,14 +128,15 @@ struct CalendarExportSheet: View {
         plan.startDate = startDate
 
         do {
-            let count = try CalendarService.shared.exportPlan(
+            let eventIDs = try CalendarService.shared.exportPlan(
                 plan: plan,
                 ideaTitle: idea.title,
                 hoursPerDay: idea.hoursPerDay,
                 startDate: startDate,
                 skipWeekends: skipWeekends
             )
-            resultMessage = "\(count) event\(count == 1 ? "" : "s") added to your calendar!"
+            plan.calendarEventIDs = eventIDs
+            resultMessage = "\(eventIDs.count) event\(eventIDs.count == 1 ? "" : "s") added to your calendar!"
             hasError = false
         } catch {
             resultMessage = "Failed to export: \(error.localizedDescription)"

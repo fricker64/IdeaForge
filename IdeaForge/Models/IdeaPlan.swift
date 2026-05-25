@@ -54,6 +54,7 @@ final class IdeaPlan {
     var totalDays: Int
     var lastUpdatedHours: Double
     var startDate: Date?
+    var calendarEventIDs: [String] = []
 
     // Stored as JSON-encoded Data
     var milestonesData: Data

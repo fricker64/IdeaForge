@@ -57,7 +57,7 @@ struct IdeaListView: View {
                 set: { appState.pipelineTarget = $0 }
             )) { idea in
                 if let template = defaultTemplate {
-                    IdeaDetailView(idea: idea, template: template, initialTab: 2,
+                    IdeaDetailView(idea: idea, template: template, initialTab: 0,
                                    autoStartPipeline: true,
                                    pipelineProvider: appState.pipelineProvider)
                 }
